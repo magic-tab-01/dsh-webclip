@@ -1,6 +1,6 @@
 {
   "name": "@magic_01/webclip",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Clip web pages by URL, keep a short summary, and open the full page as HTML.",
   "license": "MIT",
   "type": "module",

@@ -9,6 +9,7 @@
  */
 import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
+import { spawn } from 'node:child_process'
 
 export const inject = ['webServer', 'tools']
 
@@ -213,7 +214,32 @@ function errorResponse(status, code) {
   return jsonResponse({ ok: false, error: code }, status)
 }
 
-async function handleRoute(request, store) {
+function injectBackButton(html) {
+  const script = '<script>'
+    + '(function(){var b=document.createElement("a");b.textContent="\u2190 \u8fd4\u56de";'
+    + 'b.style.cssText="position:fixed;top:12px;left:12px;z-index:2147483647;padding:6px 14px;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font:13px/1.4 system-ui,sans-serif;text-decoration:none;cursor:pointer";'
+    + 'b.onclick=function(){if(history.length>1){history.back()}else{location.href="/"}};'
+    + 'document.documentElement.appendChild(b);})();'
+    + '</script>'
+  return html + script
+}
+
+function openExternal(url) {
+  try {
+    if (process.platform === 'win32') {
+      spawn('rundll32', ['url.dll,FileProtocolHandler', url], { stdio: 'ignore', detached: true }).unref()
+    } else if (process.platform === 'darwin') {
+      spawn('open', [url], { stdio: 'ignore', detached: true }).unref()
+    } else {
+      spawn('xdg-open', [url], { stdio: 'ignore', detached: true }).unref()
+    }
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function handleRoute(request, store, ctx) {
   const params = new URL(request.url).searchParams
   const action = params.get('action') ?? 'list'
   try {
@@ -241,7 +267,20 @@ async function handleRoute(request, store) {
         if (!clip) return errorResponse(404, 'clip_not_found')
         const html = await store.readHtml(id)
         if (html == null) return errorResponse(404, 'html_not_found')
-        return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+        return new Response(injectBackButton(html), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
+      }
+      case 'open': {
+        const id = params.get('id')
+        const clip = id ? await store.get(id) : undefined
+        if (!clip) return errorResponse(404, 'clip_not_found')
+        let origin
+        try {
+          origin = ctx.webServer.getOrigin()
+        } catch {
+          origin = new URL(request.url).origin
+        }
+        const url = origin + '/clips?action=html&id=' + encodeURIComponent(id)
+        return jsonResponse({ ok: openExternal(url), url })
       }
       default:
         return errorResponse(400, 'unknown_action')
@@ -336,7 +375,7 @@ const clipReadTool = (store) => ({
 export function apply(ctx) {
   const store = createStore()
   ctx.effect(() => ctx.webServer.register({
-    kind: 'exact', path: ROUTE, resource: (request) => handleRoute(request, store),
+    kind: 'exact', path: ROUTE, resource: (request) => handleRoute(request, store, ctx),
   }), 'webclip: /clips route')
   ctx.effect(() => ctx.tools.register(clipWebpageTool(store)), 'webclip: tool clip_webpage')
   ctx.effect(() => ctx.tools.register(clipListTool(store)), 'webclip: tool clip_list')

@@ -128,6 +128,14 @@ window.__ModuleLoader__.load({
         catch (e) { setError(e && e.message ? e.message : String(e)); }
       }
 
+      async function openHtml(clip) {
+        try {
+          await api('open', { id: clip.id });
+        } catch (e) {
+          window.location.assign('/clips?action=html&id=' + encodeURIComponent(clip.id));
+        }
+      }
+
       function card(clip) {
         return h('div', { className: 'dswc-card', key: clip.id },
           h('div', { className: 'dswc-card-head' },
@@ -136,12 +144,8 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dswc-card-url' }, clip.url),
               h('div', { className: 'dswc-card-meta' }, fmtTime(clip.savedAt))),
             h('div', { className: 'dswc-actions' },
-              h('a', {
-                className: 'dswc-mini',
-                href: '/clips?action=html&id=' + encodeURIComponent(clip.id),
-                target: '_blank',
-                rel: 'noopener noreferrer',
-              }, t('openHtml')),
+              h('button', { type: 'button', className: 'dswc-mini', onClick: () => openHtml(clip) },
+                t('openHtml')),
               h('button', { type: 'button', className: 'dswc-mini danger', onClick: () => doDelete(clip.id) },
                 t('deleteClip')))),
           h('div', { className: 'dswc-card-body' }, clip.summary || ''));
