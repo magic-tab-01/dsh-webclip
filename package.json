@@ -1,6 +1,6 @@
 {
   "name": "@magic_01/webclip",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Clip web pages by URL, keep a short summary, and open the full page as HTML.",
   "license": "MIT",
   "type": "module",
@@ -10,9 +10,18 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "icon.svg"],
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "immediately": true,
